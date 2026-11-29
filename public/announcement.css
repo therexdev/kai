@@ -1,0 +1,65 @@
+/* Keep the launch announcement and site navigation together while scrolling. */
+.kai-site-top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.kai-site-top > header { position: static; }
+.kai-launch-banner {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 10px 24px;
+  background: #12284c;
+  color: #fff;
+  font: 400 1rem/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  border-bottom: 1px solid #ffffff24;
+}
+.kai-launch-message { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.kai-launch-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #da552f;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 750;
+}
+.kai-launch-copy strong { display: block; font-size: 1rem; font-weight: 700; }
+.kai-launch-copy span { display: block; color: #d7e3f7; font-size: .875rem; }
+.kai-launch-banner .kai-launch-link {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #fff;
+  border-radius: 9px;
+  background: #fff;
+  color: #a6381c;
+  font-size: .875rem;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.kai-launch-banner .kai-launch-link:hover { background: #ffede5; color: #8e2b13; border-color: #ffede5; }
+.kai-launch-banner .kai-launch-link:focus-visible { outline: 3px solid #ffb89b; outline-offset: 3px; }
+html:has(.kai-site-top) { scroll-padding-top: 11rem; }
+@media (max-width: 640px) {
+  .kai-launch-banner { justify-content: space-between; gap: 12px; padding: 10px 16px; }
+  .kai-launch-copy strong { font-size: .875rem; }
+  .kai-launch-copy span { display: none; }
+  .kai-launch-banner .kai-launch-link { padding-inline: 12px; }
+}
+@media (max-width: 420px) {
+  .kai-launch-banner { padding-inline: 12px; }
+  .kai-launch-mark { display: none; }
+}
+@media print { .kai-site-top { position: static; } .kai-launch-banner { display: none; } }
