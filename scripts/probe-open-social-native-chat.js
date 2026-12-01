@@ -14,7 +14,7 @@ for(const provider of ["keyless","brave"])test(`Open Social ${provider} auto-sea
  t.after(()=>{global.fetch=original;for(const k of Object.keys(values)){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}fs.rmSync(dir,{recursive:true,force:true});});
  const call={id:"search_once",type:"function",function:{name:"web_search",arguments:'{"query":"Koinos current news"}'}};
  const s=await service(t,{openSocial:true,managedFetch:async(_url,init)=>{
-  const b=JSON.parse(init.body);posts++;assert.equal(b.tools[0].function.name,"web_search");
+  const b=JSON.parse(init.body);posts++;assert.equal(b.tools[0].function.name,"web_search");assert.equal(b.max_completion_tokens,8192);
   if(posts===2){assert.equal(b.messages.at(-1).tool_call_id,call.id);assert.match(b.messages.at(-1).content,/Latest public update/);assert.equal(b.messages.find(m=>m.tool_calls).reasoning_content,"private native reasoning");}
   return Response.json({choices:[{message:posts===1?{role:"assistant",content:null,tool_calls:[call],reasoning_content:"private native reasoning"}:{role:"assistant",content:"See the [official update](https://example.test/news)."},finish_reason:posts===1?"tool_calls":"stop"}],usage:{prompt_tokens:100,completion_tokens:20,total_tokens:120}});
  }});

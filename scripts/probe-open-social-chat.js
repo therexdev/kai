@@ -6,7 +6,7 @@ function setup(t,{native=true,searchFailure=false}={}) {
  const call={id:"search_1",type:"function",function:{name:"web_search",arguments:'{"query":"Koinos latest updates"}'}};
  const search={available:true,run:async(id,account,query)=>{queries.push({id,account,query});if(searchFailure)throw Object.assign(Error("unavailable"),{status:503});return [{title:"Official source",url:"https://example.test/news",description:"Untrusted source text"}];}};
  const idempotency=(req,a)=>P.hash(a.account.id+":"+a.wallet+":"+req.headers["idempotency-key"]);
- const opts={ledger:f.ledger,clock:f.options.clock,search,idempotency,prepaid:{},prepaidCall:async()=>({state:"cancelled"}),nativeEnabled:()=>native,
+ const opts={ledger:f.ledger,clock:f.options.clock,search,idempotency,prepaid:{},prepaidCall:async()=>({state:"cancelled"}),nativeEnabled:()=>native,outputSizer:input=>input.max_tokens || 8192,
  chat:async(req,res,resolve,input,freeOnly,maxPaid)=>{
   assert.equal(freeOnly,false);assert.equal(maxPaid,undefined);
   const id=req.headers["idempotency-key"];inputs.push(structuredClone(input));
@@ -50,4 +50,10 @@ test("disconnect after a saved first step resumes the same paid request and boun
 test("model-selected unknown tools never execute",async t=>{
  const s=setup(t);s.opts.chat=async(req,res)=>{res.end(JSON.stringify({choices:[{message:{role:"assistant",content:"",tool_calls:[{id:"x",type:"function",function:{name:"send_payment",arguments:'{"query":"secret"}'}}]}}]}));};
  await assert.rejects(new OpenSocialChat(s.opts).run(s.req,s.response(),s.resolve,s.input),/invalid search/);assert.equal(s.queries.length,0);
+});
+test("saved turns from before automatic sizing keep their exact output limit across an update",async t=>{
+ const s=setup(t,{native:false}),identity=s.agent.identity(s.req,s.resolve);
+ s.agent.save(identity.id,identity.request,{input:{...s.input,max_tokens:37},native:false,query:null,phase:0,steps:[],prepared:true});
+ s.opts.outputSizer=()=>assert.fail("An existing request must not be resized");
+ await new OpenSocialChat(s.opts).run(s.req,s.response(),s.resolve,s.input);assert.equal(s.inputs[0].max_tokens,37);assert.equal(s.replies.size,1);
 });

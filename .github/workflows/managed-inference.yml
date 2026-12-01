@@ -29,4 +29,6 @@ jobs:
         run: node --test scripts/probe-koindx-pricing.js scripts/probe-open-social.js deploy/koin-mainnet/activate-koindx-pricing.test.js deploy/koin-mainnet/update-open-social-recovery.test.js
       - name: Verify Open Social automatic search, replay and forward rollout
         run: node --test scripts/probe-open-social-search.js scripts/probe-open-social-chat.js scripts/probe-open-social-native-chat.js deploy/koin-mainnet/update-open-social-chat.test.js deploy/koin-mainnet/update-open-social-search.test.js
+      - name: Verify Open Social context sizing and encrypted cross-device history
+        run: node --test scripts/probe-open-social-limits.js scripts/probe-open-social-history.js deploy/koin-mainnet/update-open-social-history.test.js
       - run: node --check test-server.js
