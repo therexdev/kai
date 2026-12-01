@@ -125,6 +125,8 @@
     $("wallet").value = wallet;
     $("free").textContent = data.credits.free.state === "unavailable" ? "Unavailable" : credits(data.credits.free.available);
     $("paid").textContent = credits(data.credits.purchased.available);
+    $("membership").textContent = credits(data.credits.membership?.available || "0");
+    $("membership-reset").textContent = data.credits.membership?.resetAt ? "Refreshes " + new Date(data.credits.membership.resetAt).toLocaleString() + ". Unused monthly credits expire." : "Monthly credits from an Open Social membership.";
     $("reset").textContent = data.credits.free.state === "unavailable" ? "Free network capacity is temporarily unavailable." : "Daily allowance: " + credits(data.freePolicy?.accountDaily) + " credits. Refreshes " + new Date(data.credits.free.resetAt).toLocaleString() + ".";
     const models = data.models.filter(m => m.available), prior = $("model").value;
     $("model-count").textContent = String(models.length); $("model").replaceChildren();
@@ -136,8 +138,8 @@
     $("send").disabled = !models.length || !!controller; modelLimit();
     $("base-url").textContent = data.apiBase;
     $("usage-rows").replaceChildren();
-    for (const u of data.usage || []) { const tr = make("tr"); [new Date(u.at).toLocaleString(), u.model, credits(u.free), credits(u.purchased)].forEach(x => tr.append(make("td", x))); $("usage-rows").append(tr); }
-    if (!data.usage?.length) { const tr = make("tr"), td = make("td", "No completed requests for this balance yet."); td.colSpan = 4; tr.append(td); $("usage-rows").append(tr); }
+    for (const u of data.usage || []) { const tr = make("tr"); [new Date(u.at).toLocaleString(), u.model, credits(u.free), credits(u.membership || "0"), credits(u.purchased)].forEach(x => tr.append(make("td", x))); $("usage-rows").append(tr); }
+    if (!data.usage?.length) { const tr = make("tr"), td = make("td", "No completed requests for this balance yet."); td.colSpan = 5; tr.append(td); $("usage-rows").append(tr); }
     $("purchase-list").replaceChildren();
     for (const p of data.purchases || []) { const row = make("div", undefined, "key-row"), info = make("div"); info.append(make("strong", p.state), make("p", p.id)); row.append(info); $("purchase-list").append(row); }
     if (!data.purchases?.length) $("purchase-list").append(make("p", "No purchases for this balance yet."));
@@ -175,7 +177,7 @@
     const data = await api("/platform/api/keys"); $("key-list").replaceChildren();
     for (const key of data.keys) {
       const row = make("div", undefined, "key-row"), info = make("div");
-      info.append(make("strong", key.name), make("p", key.prefix + "… · " + (key.freeOnly ? "Free only" : "Free + purchased") + " · " + credits(key.dailyLimitAtoms) + " credits/day"), make("p", "Expires " + new Date(key.expiresAt).toLocaleDateString() + " · " + (key.wallet || "Account daily allowance")));
+      info.append(make("strong", key.name), make("p", key.prefix + "… · " + (key.freeOnly ? "Free only" : "Free + membership + purchased") + " · " + credits(key.dailyLimitAtoms) + " credits/day"), make("p", "Expires " + new Date(key.expiresAt).toLocaleDateString() + " · " + (key.wallet || "Account daily allowance")));
       const dead = key.revokedAt !== null || key.expiresAt <= Date.now();
       const revoke = make("button", dead ? "Inactive" : "Revoke", "danger"); revoke.disabled = dead;
       revoke.onclick = async () => { try { await api("/platform/api/keys/" + key.id, undefined, "DELETE"); await loadKeys(); } catch (e) { notice(e.message, true); } };

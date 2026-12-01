@@ -60,6 +60,26 @@ test("paid-first uses the existing purchased ledger and recovery never repeats a
   assert.equal(posts(), 1); assert.equal(f.ledger.balance(f.owner).spent, ready.receipt.usage.amount);
   assert.equal(f.ledger.creditView(f.owner, identity, j.quote.tariff.model).free.available, "100000000");
 });
+test("membership-funded managed answers debit once without bought credits or community rewards", async t => {
+  const { f, provider, request, posts } = setup(t, { freePolicy: { ...freePolicy, accountDaily: "10" } });
+  const start = f.ledger.clock();
+  f.ledger.write(() => f.ledger.memberships.import({ state: "finalized", txId: "0x1220" + P.hash("managed-membership-payment"),
+    purchaseId: P.hash("managed-membership"), source: "chain:contract:osp-account", monthlyCredits: 1000,
+    periods: [String(start), String(start + 30 * 86400000)] }, f.owner));
+  f.purchase("paid-unspent", "100000000"); await provider.refresh();
+  const j = f.ledger.reserve({ ...request("member-once"), maxPaid: "0" });
+  await provider.execute(f.ledger, j.id, request("member-once").messages);
+  const ready = f.ledger.job(j.id), charged = f.ledger.acknowledge(j.id, f.owner, ready.receiptHash);
+  assert.equal(charged.funding.freeUsed, "10"); assert.equal(charged.funding.paidUsed, "0");
+  assert.equal(BigInt(charged.funding.membershipUsed) + 10n, BigInt(charged.receipt.usage.amount));
+  assert.equal(charged.settlement.state, "not_required"); assert.equal(charged.settlement.rewardsEligible, false);
+  const left = f.ledger.creditView(f.owner, identity, j.quote.tariff.model).membership.available;
+  assert.equal(BigInt(left), 100000000n - BigInt(charged.funding.membershipUsed));
+  f.restart(); f.ledger.acknowledge(j.id, f.owner, ready.receiptHash);
+  assert.equal(f.ledger.creditView(f.owner, identity, j.quote.tariff.model).membership.available, left);
+  assert.equal(f.ledger.balance(f.owner).spent, "0"); assert.equal(posts(), 1);
+  assert.deepEqual(f.ledger.pendingJobs(), []); assert.deepEqual(f.ledger.pendingSponsorship(), []);
+});
 test("stale health, missing models and price increases hide endpoints instead of inventing availability", async t => {
   const { f, provider, rows } = setup(t); await provider.refresh(); assert.equal(provider.snapshot().models.filter(m => m.ready).length, 6);
   f.time(60001); assert.equal(provider.snapshot().ready, false);

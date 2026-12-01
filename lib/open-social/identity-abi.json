@@ -1,0 +1,75 @@
+{
+  "koilib_types": {
+    "nested": {
+      "identity": {
+        "nested": {
+          "resolve_actor_arguments": {
+            "fields": {
+              "account": {
+                "id": 1,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "capability": {
+                "id": 3,
+                "type": "uint32"
+              },
+              "device": {
+                "id": 2,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              }
+            }
+          },
+          "resolve_actor_result": {
+            "fields": {
+              "ok": {
+                "id": 1,
+                "type": "bool"
+              },
+              "reason": {
+                "id": 3,
+                "type": "string"
+              },
+              "signer": {
+                "id": 2,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              }
+            }
+          }
+        }
+      },
+      "koinos": {
+        "nested": {
+          "bytes_type": {
+            "values": {
+              "BASE64": 0,
+              "BASE58": 1,
+              "HEX": 2,
+              "BLOCK_ID": 3,
+              "TRANSACTION_ID": 4,
+              "CONTRACT_ID": 5,
+              "ADDRESS": 6
+            }
+          }
+        }
+      }
+    }
+  },
+  "methods": {
+    "resolve_actor": {
+      "argument": "identity.resolve_actor_arguments",
+      "description": "Resolve which address must have signed for an actor to perform a capability",
+      "entry_point": 2675676577,
+      "read_only": true,
+      "return": "identity.resolve_actor_result"
+    }
+  }
+}

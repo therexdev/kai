@@ -18,7 +18,8 @@
     "@huggingface/tokenizers": "0.2.0",
     "express": "^4.22.3",
     "koilib": "^9.4.0",
-    "nodemailer": "10.1.4"
+    "nodemailer": "10.1.4",
+    "parse5": "7.3.0"
   },
   "overrides": {
     "protobufjs": "7.6.6",

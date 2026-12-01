@@ -374,3 +374,26 @@ test("qualified native rollout rejects wrong active release and unrelated source
 test("qualified native health rejects transport without qualification gate",async()=>{
  await assert.rejects(NativeQualification.health({timeoutMs:0,expected:{chainId:"fixture"},fetchImpl:async()=>({ok:true,text:async()=>JSON.stringify({nativeToolTransportVersion:2,nativeQualificationVersion:1})})}),/Qualified native/);
 });
+const OpenSocial = require("./update-open-social");
+function configureOpenSocial(f) {
+  fs.writeFileSync(path.join(f.p.config, "open-social.json"), JSON.stringify(require("./open-social.json")));
+  fs.writeFileSync(path.join(f.p.config, "account.env"), `KAI_NATIVE_TOOL_MODELS=keep-existing\nKAI_OPEN_SOCIAL_CONFIG=${f.p.config}/open-social.json\n`);
+}
+test("Open Social rollout resumes once and retains native configuration, payment journals and anchors", async t => {
+  const f = fixture(t, OpenSocial); configureOpenSocial(f);
+  const environment = fs.readFileSync(path.join(f.p.config, "account.env"));
+  assert.equal((await OpenSocial.update(f.options)).installed, true);
+  assert.equal((await OpenSocial.update(f.options)).unchanged, true);
+  assert.equal(f.calls.filter(c => c[0] === "drain").length, 1);
+  assert.equal(f.calls.filter(c => c[0] === "tar").length, 1);
+  assert.deepEqual(fs.readFileSync(path.join(f.p.config, "account.env")), environment); f.assertPreserved();
+});
+test("Open Social updater refuses another release or changes to pricing before stopping", async t => {
+  for (const kind of ["base", "source"]) {
+    const f = fixture(t, OpenSocial); configureOpenSocial(f);
+    if (kind === "base") f.loaded = path.join(f.p.releases, "b".repeat(40));
+    else f.changed = OpenSocial.REQUIRED.join("\n") + "\nlib/koin-network/v4-price-validation.js";
+    await assert.rejects(OpenSocial.update(f.options), kind === "base" ? /Unexpected active/ : /exact reviewed/);
+    f.assertNoStop(); f.assertPreserved();
+  }
+});
