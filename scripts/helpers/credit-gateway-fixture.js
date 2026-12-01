@@ -22,8 +22,11 @@ async function service(t, { port = 0, managedFetch, openSocial = false } = {}) {
     ...(managed ? { managed, meter: new ManagedMeter(f.meter), freePolicy: { version: 1, accountDaily: "100000000", networkDaily: "300000000", originDaily: "200000000", accountConcurrent: 4, eligibleModels: M.models.map(m => m.model) },
       networkOverview: () => ({ observedAt: clock(), validUntil: clock() + 15000, models: M.models.map(m => ({ id: m.model, available: managed.ready(m.model), providers: 1, freeEligible: true })) }) } : {}),
     qualify: () => true, accept: ({ output }) => !!output.trim(),
-    purchaseQuote: async (account, dollars) => ({ args: await require("../../lib/koin-network/purchase-quote").issue({ deployment, signer: verifier, account,
-      amount: require("../../lib/koin-network/purchase-quote").nativeForDollars(dollars, "25000000"), usdPerKoin: "25000000", version: 1, now: clock() }) }) });
+    purchaseQuote: async (account, dollars) => {
+      const price = runtime.prices ? await runtime.prices.read() : { usdPerKoin: "25000000" };
+      return { args: await require("../../lib/koin-network/purchase-quote").issue({ deployment, signer: verifier, account,
+        amount: require("../../lib/koin-network/purchase-quote").nativeForDollars(dollars, price.usdPerKoin), usdPerKoin: price.usdPerKoin, version: 1, now: clock() }) };
+    } });
   const confirmed = new Map(); prepaid.purchases.inspect = async (id, owner) => confirmed.get(id)?.owner === owner ? confirmed.get(id) : { state: "pending" };
   const runtime = { client, managed, config: { maxRcPerTransaction: "500000000" }, scheduler: { koinPrepaid: prepaid } };
   let ospConfig;

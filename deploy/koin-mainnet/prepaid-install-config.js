@@ -2,7 +2,8 @@
 // Prepare service-owned copies only. No RPC, signatures, database access or
 // systemd changes; the installer validates deployment/keys/tokenizer first.
 const fs = require("node:fs"), path = require("node:path");
-const { configuration: pricing, verifyParity } = require("../../lib/koin-network/v4-purchase-oracle");
+const { configuration: pricing } = require("../../lib/koin-network/purchase-price");
+const { verifyParity } = require("../../lib/koin-network/v4-purchase-oracle");
 const { TestAccounts } = require("../../lib/koin-network/test-accounts");
 const { LIMITS } = require("../../lib/koin-network/tokenizer");
 const CONFIG_DIR = "/etc/kai-koin-prepaid";

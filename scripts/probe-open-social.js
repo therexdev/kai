@@ -8,6 +8,37 @@ async function open(s){
   assert.equal(v.status,200,JSON.stringify(v.value));assert.equal(v.value.scope,"wallet-credits");
   return {account,token:v.value.token,headers:{origin,authorization:"Bearer "+v.value.token,"x-osp-account":account}};
 }
+test("request-scoped ownership reads are shared but never survive into another request",async t=>{
+  const s=await service(t,{openSocial:true}),svc=s.runtime.openSocial,provider=s.runtime.client.provider,read=provider.readContract;
+  let calls=0;
+  provider.readContract=async args=>{calls++;return read(args);};
+  const account=Signer.fromSeed("osp-account").getAddress();
+  await svc.withRequest(async()=>{
+    assert.deepEqual(await Promise.all([svc.owner(account),svc.owner(account)]),[s.f.owner,s.f.owner]);
+    assert.equal(await svc.owner(account),s.f.owner);
+  });
+  assert.equal(calls,1);
+  await svc.withRequest(()=>svc.owner(account));assert.equal(calls,2);
+  provider.getChainId=async()=>"wrong-chain";
+  await assert.rejects(svc.withRequest(()=>svc.owner(account)),/chain mismatch/);
+});
+test("membership refresh shares its configuration and schedule with credit status in the same request",async t=>{
+  const s=await service(t,{openSocial:true}),svc=s.runtime.openSocial,provider=s.runtime.client.provider,read=provider.readContract;
+  const account=Signer.fromSeed("osp-account").getAddress(),methods=[];
+  provider.readContract=async args=>{methods.push(args.entry_point);return read(args);};
+  await svc.withRequest(async()=>{
+    const first=await svc.membership(account,s.f.owner);
+    assert.deepEqual(await svc.membership(account,s.f.owner),first);
+  });
+  assert.equal(methods.length,2);
+  await svc.withRequest(()=>svc.membership(account,s.f.owner));assert.equal(methods.length,4);
+});
+test("transient account RPC failures are retryable HTTP 503 responses and never grant a session",async t=>{
+  const s=await service(t,{openSocial:true}),account=Signer.fromSeed("osp-account").getAddress();
+  s.runtime.client.provider.getChainId=async()=>{throw Object.assign(Error("KOIN RPC is temporarily unavailable. Check confirmation again shortly."),{code:"koin_rpc_unavailable"});};
+  const reply=await s.call("/open-social/auth/challenge",{account,address:s.f.owner,deviceId:"ab".repeat(32)},{origin:"https://social.example"});
+  assert.equal(reply.status,503);assert.equal(reply.value.error.code,"koin_rpc_unavailable");assert.equal(reply.value.token,undefined);
+});
 test("Open Social automatically gets scoped KAI credits without signup, keys or an external account",async t=>{
   const s=await service(t,{openSocial:true}),o=await open(s),before=await s.call("/open-social/overview",undefined,o.headers);
   assert.equal(before.status,200,JSON.stringify(before.value));assert.equal(before.value.credits.free.available,"1000");assert.equal(before.value.credits.membership.available,"0");assert.equal(s.auth.service.db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE email IS NOT NULL").get().n,0);

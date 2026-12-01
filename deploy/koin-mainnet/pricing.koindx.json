@@ -1,0 +1,17 @@
+{
+  "schema": 3,
+  "source": "koindx-vusdt-usd-reference",
+  "quoteUsdAtoms": "100000000",
+  "policy": {
+    "version": 1,
+    "windowSeconds": 300,
+    "sampleIntervalMs": 30000,
+    "maxSampleGapMs": 90000,
+    "maxObservationAgeMs": 60000,
+    "maxHeadAgeMs": 120000,
+    "maxReserveAgeMs": 86400000,
+    "maxQuoteMs": 60000,
+    "maxDeviationBps": 500,
+    "minQuoteReserveAtoms": "100000000000"
+  }
+}
