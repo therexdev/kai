@@ -4,7 +4,7 @@ const {OpenSocialChat,searchQuery}=require("../lib/open-social/chat"),P=require(
 function setup(t,{native=true,searchFailure=false}={}) {
  const f=fixture(t,{product:"prepaid-usd-v1"}),replies=new Map(),inputs=[],queries=[];
  const call={id:"search_1",type:"function",function:{name:"web_search",arguments:'{"query":"Koinos latest updates"}'}};
- const search={key:"fixture",run:async(id,account,query)=>{queries.push({id,account,query});if(searchFailure)throw Object.assign(Error("unavailable"),{status:503});return [{title:"Official source",url:"https://example.test/news",description:"Untrusted source text"}];}};
+ const search={available:true,run:async(id,account,query)=>{queries.push({id,account,query});if(searchFailure)throw Object.assign(Error("unavailable"),{status:503});return [{title:"Official source",url:"https://example.test/news",description:"Untrusted source text"}];}};
  const idempotency=(req,a)=>P.hash(a.account.id+":"+a.wallet+":"+req.headers["idempotency-key"]);
  const opts={ledger:f.ledger,clock:f.options.clock,search,idempotency,prepaid:{},prepaidCall:async()=>({state:"cancelled"}),nativeEnabled:()=>native,
  chat:async(req,res,resolve,input,freeOnly,maxPaid)=>{

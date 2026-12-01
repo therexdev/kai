@@ -41,6 +41,7 @@ test("transient account RPC failures are retryable HTTP 503 responses and never 
 });
 test("Open Social automatically gets scoped KAI credits without signup, keys or an external account",async t=>{
   const s=await service(t,{openSocial:true}),o=await open(s),before=await s.call("/open-social/overview",undefined,o.headers);
+  const caps=await s.call("/open-social/capabilities");assert.equal(caps.value.search,true);assert.equal(caps.value.keylessSearchVersion,1);assert.equal(before.value.search,true);
   assert.equal(before.status,200,JSON.stringify(before.value));assert.equal(before.value.credits.free.available,"1000");assert.equal(before.value.credits.membership.available,"0");assert.equal(s.auth.service.db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE email IS NOT NULL").get().n,0);
   const body={model:"fixture",messages:[{role:"user",content:"Hello KAI"}],search:false,usePurchased:false},headers={...o.headers,"idempotency-key":"osp-chat-0001"};
   const pending=s.call("/open-social/chat",body,headers),job=await s.dispatch();await s.result(job);const answer=await pending;

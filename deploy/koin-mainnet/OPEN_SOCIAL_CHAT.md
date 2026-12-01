@@ -1,5 +1,9 @@
 # Open Social mobile chat and automatic search
 
+The newer [keyless search update](OPEN_SOCIAL_SEARCH.md) supersedes this rollout
+and the Brave-key setup below. It includes these fixes and enables DuckDuckGo
+search without a key or credit card, from either reviewed installed release.
+
 This forward-only code update starts from installed release
 `9a15c0719f95a6d47c6e88a0a5bd84e90a5a3c9f`. It preserves the runtime configuration,
 KoinDX price policy, native model qualification, balances, membership grants and
