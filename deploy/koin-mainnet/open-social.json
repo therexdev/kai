@@ -1,0 +1,14 @@
+{
+  "chainId": "EiBZK_GGVP0H_fXVAM3j6EAuz3-B-l3ejxRSewi7qIBfSA==",
+  "identity": "14Cd94zpxDJdozDhRR6h7aoPyjmDSEbV7y",
+  "membershipContract": "12h59VFjudRFPi82FG7GMbktF8B9MyUqsx",
+  "treasury": "1knyv7SgkKVnhp4DLhtadWybetD1LCbv6",
+  "aiTreasury": "15CM9Qr4GKREDgqnyXJ8tckPj2biERTM1T",
+  "quoteSigner": "1HdgLvVRbvrwnF547sbEbmSu5USTu7Gy1K",
+  "origins": [
+    "https://opensocial.online",
+    "https://www.opensocial.online"
+  ],
+  "dailySearchLimit": 1000,
+  "accountSearchLimit": 20
+}

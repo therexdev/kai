@@ -1,0 +1,335 @@
+{
+  "koilib_types": {
+    "nested": {
+      "koinos": {
+        "nested": {
+          "bytes_type": {
+            "values": {
+              "BASE64": 0,
+              "BASE58": 1,
+              "HEX": 2,
+              "BLOCK_ID": 3,
+              "TRANSACTION_ID": 4,
+              "CONTRACT_ID": 5,
+              "ADDRESS": 6
+            }
+          }
+        }
+      },
+      "token": {
+        "nested": {
+          "appreciation_native_approval": {
+            "fields": {
+              "owner": {
+                "id": 1,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "spender": {
+                "id": 2,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "value": {
+                "id": 3,
+                "options": {
+                  "jstype": "JS_STRING"
+                },
+                "type": "uint64"
+              }
+            }
+          },
+          "get_membership_arguments": {
+            "fields": {
+              "account": {
+                "id": 1,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              }
+            }
+          },
+          "get_membership_config_arguments": {
+            "fields": {}
+          },
+          "get_membership_config_result": {
+            "fields": {
+              "value": {
+                "id": 1,
+                "type": "membership_config"
+              }
+            }
+          },
+          "get_membership_purchase_arguments": {
+            "fields": {
+              "id": {
+                "id": 1,
+                "type": "bytes"
+              }
+            }
+          },
+          "get_membership_purchase_result": {
+            "fields": {
+              "value": {
+                "id": 1,
+                "type": "membership_purchase"
+              }
+            }
+          },
+          "get_membership_result": {
+            "fields": {
+              "timestamp": {
+                "id": 2,
+                "options": {
+                  "jstype": "JS_STRING"
+                },
+                "type": "uint64"
+              },
+              "values": {
+                "rule": "repeated",
+                "type": "membership_purchase",
+                "id": 1
+              }
+            }
+          },
+          "init_memberships_arguments": {
+            "fields": {
+              "value": {
+                "id": 1,
+                "type": "membership_config"
+              }
+            }
+          },
+          "init_memberships_result": {
+            "fields": {}
+          },
+          "membership_config": {
+            "fields": {
+              "ai_treasury": {
+                "id": 4,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "identity": {
+                "id": 1,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "native_token": {
+                "id": 2,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "quote_signer": {
+                "id": 5,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "treasury": {
+                "id": 3,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "version": {
+                "id": 6,
+                "type": "uint32"
+              }
+            }
+          },
+          "membership_purchase": {
+            "fields": {
+              "block_height": {
+                "id": 5,
+                "options": {
+                  "jstype": "JS_STRING"
+                },
+                "type": "uint64"
+              },
+              "id": {
+                "id": 1,
+                "type": "bytes"
+              },
+              "periods": {
+                "id": 3,
+                "options": {
+                  "jstype": "JS_STRING"
+                },
+                "rule": "repeated",
+                "type": "uint64"
+              },
+              "quote": {
+                "id": 2,
+                "type": "membership_quote"
+              },
+              "transaction_id": {
+                "id": 4,
+                "type": "bytes"
+              }
+            }
+          },
+          "membership_purchased_event": {
+            "fields": {
+              "value": {
+                "id": 1,
+                "type": "membership_purchase"
+              }
+            }
+          },
+          "membership_quote": {
+            "fields": {
+              "account": {
+                "id": 3,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "ai_amount": {
+                "id": 11,
+                "options": {
+                  "jstype": "JS_STRING"
+                },
+                "type": "uint64"
+              },
+              "amount": {
+                "id": 10,
+                "options": {
+                  "jstype": "JS_STRING"
+                },
+                "type": "uint64"
+              },
+              "chain_id": {
+                "id": 1,
+                "type": "bytes"
+              },
+              "contract_id": {
+                "id": 2,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "expires_at": {
+                "id": 14,
+                "options": {
+                  "jstype": "JS_STRING"
+                },
+                "type": "uint64"
+              },
+              "issued_at": {
+                "id": 13,
+                "options": {
+                  "jstype": "JS_STRING"
+                },
+                "type": "uint64"
+              },
+              "monthly_credits": {
+                "id": 9,
+                "type": "uint32"
+              },
+              "months": {
+                "id": 7,
+                "type": "uint32"
+              },
+              "nonce": {
+                "id": 12,
+                "type": "bytes"
+              },
+              "payer": {
+                "id": 4,
+                "options": {
+                  "(koinos.btype)": "ADDRESS"
+                },
+                "type": "bytes"
+              },
+              "tier": {
+                "id": 6,
+                "type": "uint32"
+              },
+              "usd_cents": {
+                "id": 8,
+                "type": "uint32"
+              },
+              "version": {
+                "id": 5,
+                "type": "uint32"
+              }
+            }
+          },
+          "purchase_membership_arguments": {
+            "fields": {
+              "quote": {
+                "id": 1,
+                "type": "membership_quote"
+              },
+              "signature": {
+                "id": 2,
+                "type": "bytes"
+              }
+            }
+          },
+          "purchase_membership_result": {
+            "fields": {
+              "value": {
+                "id": 1,
+                "type": "membership_purchase"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "methods": {
+    "get_membership": {
+      "argument": "token.get_membership_arguments",
+      "description": "Read active and queued membership terms; an expired badge is invalid",
+      "entry_point": 1996602347,
+      "read_only": true,
+      "return": "token.get_membership_result"
+    },
+    "get_membership_config": {
+      "argument": "token.get_membership_config_arguments",
+      "description": "Read membership payment configuration",
+      "entry_point": 3173186386,
+      "read_only": true,
+      "return": "token.get_membership_config_result"
+    },
+    "get_membership_purchase": {
+      "argument": "token.get_membership_purchase_arguments",
+      "description": "Read immutable purchase evidence for irreversible credit reconciliation",
+      "entry_point": 759365444,
+      "read_only": true,
+      "return": "token.get_membership_purchase_result"
+    },
+    "init_memberships": {
+      "argument": "token.init_memberships_arguments",
+      "description": "Activate paid memberships once, without touching OSAT balances",
+      "entry_point": 2527267176,
+      "read_only": false,
+      "return": "token.init_memberships_result"
+    },
+    "purchase_membership": {
+      "argument": "token.purchase_membership_arguments",
+      "description": "Purchase or queue a prepaid membership using a short-lived USD quote",
+      "entry_point": 774197262,
+      "read_only": false,
+      "return": "token.purchase_membership_result"
+    }
+  }
+}

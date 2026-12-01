@@ -2,7 +2,7 @@
 // Isolated QA only. All keys, mail delivery, prices and chain evidence are fixtures.
 const path = require("node:path"), http = require("node:http"), { Signer } = require("koilib");
 const { fixture } = require("./koin-prepaid-fixture"), P = require("../../lib/koin-network/job-protocol");
-async function service(t, { port = 0, managedFetch } = {}) {
+async function service(t, { port = 0, managedFetch, openSocial = false } = {}) {
   const f = fixture(t), mails = [], clock = f.options.clock;
   const auth = require("../../lib/accounts").createAccounts({ stateDir: path.join(f.dir, "identity"), siteOrigin: "http://localhost", sendMail: async mail => mails.push(mail) });
   const verifier = Signer.fromSeed("web-api-verifier"), address = n => Signer.fromSeed("web-api-" + n).getAddress();
@@ -26,7 +26,20 @@ async function service(t, { port = 0, managedFetch } = {}) {
       amount: require("../../lib/koin-network/purchase-quote").nativeForDollars(dollars, "25000000"), usdPerKoin: "25000000", version: 1, now: clock() }) }) });
   const confirmed = new Map(); prepaid.purchases.inspect = async (id, owner) => confirmed.get(id)?.owner === owner ? confirmed.get(id) : { state: "pending" };
   const runtime = { client, managed, config: { maxRcPerTransaction: "500000000" }, scheduler: { koinPrepaid: prepaid } };
-  const gateway = require("../../lib/credit-gateway").createCreditGateway({ accounts: auth, runtime, clock });
+  let ospConfig;
+  if(openSocial){
+    ospConfig={chainId:deployment.chainId,identity:address("osp-identity"),membershipContract:address("osp-token"),treasury:address("osp-treasury"),aiTreasury:deployment.masterNode,quoteSigner:verifier.getAddress(),origins:["https://social.example"]};
+    runtime.config.mode="isolated-rehearsal";runtime.signers={[verifier.getAddress()]:verifier};runtime.prices={read:async()=>({usdPerKoin:"25000000"})};
+    client.provider.getChainId=async()=>deployment.chainId;
+    const {Serializer,utils}=require("koilib"), tokenAbi=require("../../lib/open-social/token-abi.json"), identityAbi=require("../../lib/open-social/identity-abi.json");
+    client.provider.readContract=async call=>{
+      const abi=call.contract_id===ospConfig.identity?identityAbi:tokenAbi, pair=Object.entries(abi.methods).find(([,v])=>v.entry_point===call.entry_point);
+      if(!pair)throw Error("Unknown fixture read");const [method,def]=pair;
+      const value=method==="resolve_actor"?{ok:true,signer:f.owner}:method==="get_membership_config"?{value:{version:1,identity:ospConfig.identity,native_token:deployment.token,treasury:ospConfig.treasury,ai_treasury:ospConfig.aiTreasury,quote_signer:ospConfig.quoteSigner}}:{};
+      return {result:utils.encodeBase64url(await new Serializer(abi.koilib_types).serialize(value,def.return))};
+    };
+  }
+  const gateway = require("../../lib/credit-gateway").createCreditGateway({ accounts: auth, runtime, clock, openSocial:ospConfig });
   const web = require("../../lib/credit-account-web").createCreditAccountWeb(auth.router, { gateway: gateway.router });
   const server = http.createServer(require("../../test-server").createHandler({ runtime,
     config: { ...runtime.config, mode: "mainnet-pilot", deployment, schedulerUrl: "https://credits.fixture.invalid/scheduler" },
@@ -34,6 +47,7 @@ async function service(t, { port = 0, managedFetch } = {}) {
   await new Promise(r => server.listen(port, "127.0.0.1", r));
   const base = "http://127.0.0.1:" + server.address().port;
   auth.service.siteOrigin = base;
+  if(openSocial)auth.service.configureWalletCredits({target:f.target,schedulerUrl:base+"/scheduler",clock});
   const raw = (url, body, headers = {}, method = body ? "POST" : "GET") => fetch(base + url, { method, redirect: "manual", headers: { ...(body ? { "content-type": "application/json" } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
   const call = async (...args) => { const r = await raw(...args); return { status: r.status, value: await r.json() }; };
   async function signup(email) {
@@ -60,8 +74,8 @@ async function service(t, { port = 0, managedFetch } = {}) {
     const address = signer.getAddress(), ts = Date.now(), signature = Buffer.from(await signer.signHash(Buffer.from(P.hash(`link|${address}|${user.account.id}|${ts}`), "hex"))).toString("base64");
     return call("/account/wallets", { address, ts, signature }, { cookie: user.cookie });
   }
-  const close = async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); prepaid.close(); auth.service.db.close(); };
+  const close = async () => { await runtime.openSocial?.close(); server.closeAllConnections(); await new Promise(r => server.close(r)); prepaid.close(); auth.service.db.close(); };
   t.after(close);
-  return { f, auth, gateway, prepaid, runtime, base, raw, call, signup, createKey, dispatch, result, link, confirmed, server };
+  return { f, auth, gateway, prepaid, runtime, base, raw, call, signup, createKey, dispatch, result, link, confirmed, server, ospConfig };
 }
 module.exports = { service };
