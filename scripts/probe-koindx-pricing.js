@@ -116,3 +116,10 @@ test("Open Social membership and standalone credit checkout use the same KoinDX 
   const capabilities = await s.call("/open-social/capabilities"); assert.equal(capabilities.value.purchasePricing.state,"ready"); assert.equal(capabilities.value.purchasePricing.source,REFERENCE);
   assert.equal(s.auth.service.db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE email IS NOT NULL").get().n,0);
 });
+
+test("periodic pricing yields RPC queue priority to account and chat reads",async()=>{
+ const Oracle=require("../lib/koin-network/koindx-purchase-oracle").KoindxPurchaseOracle;
+ const o=Object.create(Oracle.prototype);o.abort=new AbortController();o.samples=[];o.pending=null;o.failed=false;o.clock=()=>1000000;o.config={policy:{sampleIntervalMs:30000,windowSeconds:300,maxSampleGapMs:90000}};
+ o.reader={observe:async()=>{assert.equal(require("../lib/koin-network/rpc-scheduler").requestOwner(true).trafficClass,"background");return {observedAt:1000000,end:{height:"1",id:"a"}};}};
+ await o.refresh();assert.equal(o.samples.length,1);o.close();
+});

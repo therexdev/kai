@@ -27,4 +27,6 @@ jobs:
         run: node --test deploy/koin-mainnet/activate-qualified-native.test.js
       - name: Verify native KoinDX quotes and Open Social account recovery
         run: node --test scripts/probe-koindx-pricing.js scripts/probe-open-social.js deploy/koin-mainnet/activate-koindx-pricing.test.js deploy/koin-mainnet/update-open-social-recovery.test.js
+      - name: Verify Open Social automatic search, replay and forward rollout
+        run: node --test scripts/probe-open-social-chat.js scripts/probe-open-social-native-chat.js deploy/koin-mainnet/update-open-social-chat.test.js
       - run: node --check test-server.js
