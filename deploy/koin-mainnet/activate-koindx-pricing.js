@@ -13,7 +13,9 @@ function desired(bytes) {
 }
 function real(file) {
   const s = fs.lstatSync(file);
-  if (!s.isFile() || s.isSymbolicLink() || s.nlink !== 1 || (s.mode & 0o077) || s.size > 1048576) throw Error("Protected regular runtime configuration required");
+  // The installer uses root:service 0640 for public runtime settings. Keys
+  // remain separate 0600 files; never change either file's access model here.
+  if (!s.isFile() || s.isSymbolicLink() || s.nlink !== 1 || ![0o600, 0o640].includes(s.mode & 0o777) || s.size > 1048576) throw Error("Protected regular runtime configuration required");
   return s;
 }
 function sync(dir) { const fd = fs.openSync(dir, "r"); try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); } }
@@ -35,8 +37,8 @@ function production(run) {
       for (const [key, expected] of Object.entries({ WorkingDirectory: release, User: "kai-koin-prepaid", Group: "kai-koin-prepaid", DropInPaths: "", Restart: "on-failure", FragmentPath: Web.PATHS.unit }))
         if (run("systemctl", ["show", UNIT, "--value", "--property=" + key]) !== expected) throw Error("Unexpected installed service identity");
       require("./update-wallet-access").validateUnit(fs.readFileSync(Web.PATHS.unit), Web.PATHS, release, release);
-      const st = real(file), uid = Number(run("id", ["-u", "kai-koin-prepaid"]));
-      if (![0, uid].includes(st.uid)) throw Error("Unexpected runtime configuration owner");
+      const st = real(file), uid = Number(run("id", ["-u", "kai-koin-prepaid"])), gid = Number(run("id", ["-g", "kai-koin-prepaid"]));
+      if (![0, uid].includes(st.uid) || ((st.mode & 0o040) && st.gid !== gid)) throw Error("Unexpected runtime configuration owner or group");
     },
     state: () => Prior.processState(run), drain: options => Prior.gracefulShutdown({ ...options, run, timeoutMs: 240000 }),
     observe: runtime => require("../../scripts/check-koindx-pricing").check(runtime),
