@@ -12,11 +12,14 @@ Run as root on `koinos-scheduler` using system Node 22 or newer. Clone
 release. Then, from that clean checkout:
 
 ```sh
-npm ci --omit=dev --ignore-scripts
+npm ci --include=dev --ignore-scripts
 install -o kai-koin-prepaid -g kai-koin-prepaid -m 0600 \
   deploy/koin-mainnet/open-social.json /etc/kai-koin-prepaid/open-social.json
 nano /etc/kai-koin-prepaid/account.env
 ```
+
+The checkout needs development dependencies for the updater's browser-DOM tests.
+The staged production release still installs runtime dependencies only.
 
 Add exactly one line while retaining the existing entries:
 
