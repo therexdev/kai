@@ -61,6 +61,34 @@ test("two fresh signed readiness answers survive restart, bind evidence and expi
   assert.throws(() => f.engine.result(f.worker, firstBody), /expired or changed/);
   f.time(60001); assert.equal(f.engine.records().length, 0);
 });
+for (const multiple of [false, true]) test(`renewed authorization on the same device starts fresh readiness before expiry (${multiple ? "model set" : "single engine"})`, async t => {
+  const f = setup(t), originalAuthorization = f.worker.providerAuthorization;
+  const open = () => multiple ? new ProviderQualificationSet({ ...f.options, policies: [f.config] }) : new ProviderQualification(f.options);
+  f.engine = open();
+  const currentEngine = () => f.engine.engines?.get(f.config.model) || f.engine;
+  for (let i = 0; i < 2; i++) {
+    const job = f.engine.next(f.worker); f.engine.result(f.worker, await f.body(job, f.expected(currentEngine())));
+  }
+  const [prior] = f.engine.records(), archive = path.join(path.dirname(currentEngine().file), "qualification-evidence", prior.benchmarkHash + ".json"), before = fs.readFileSync(archive);
+  assert.equal(f.engine.next(f.worker), null, "unchanged authorization keeps its valid qualification");
+  f.worker.providerAuthorization = P.hash("renewed authorization for the same fixture device");
+  f.engine = open();
+  const Runtime = require("../lib/koin-network/test-runtime").TestRuntime, runtime = { config: { qualificationPolicies: [f.config] }, qualifier: f.engine,
+    providerDevices: f.options.providerDevices, scheduler: { workers: new Map([["device", f.worker]]) }, qualifications: () => f.engine.records(), clock: () => f.ledger.clock() };
+  const eligible = () => Runtime.prototype.qualified.call(runtime, f.provider, f.config.model, f.config.modelHash, f.ledger.clock(), f.worker);
+  assert.ok(prior.expires > f.ledger.clock() + f.config.renewBeforeMs);
+  assert.equal(eligible(), false, "the previous authorization does not admit the renewed one");
+  const first = f.engine.next(f.worker);
+  assert.equal(first?.type, "koin-provider-qualification", "same device and fingerprint must not defer the renewed authorization's checks");
+  f.engine.result(f.worker, await f.body(first, f.expected(currentEngine())));
+  assert.equal(eligible(), false, "one passing response cannot qualify the renewed authorization");
+  const second = f.engine.next(f.worker); f.engine.result(f.worker, await f.body(second, f.expected(currentEngine())));
+  assert.equal(eligible(), true);
+  assert.ok(f.engine.records().some(q => q.providerAuthorization === originalAuthorization));
+  assert.ok(f.engine.records().some(q => q.providerAuthorization === f.worker.providerAuthorization));
+  assert.deepEqual(fs.readFileSync(archive), before, "old signed evidence remains unchanged");
+  assert.equal(f.ledger.jobs().length, 0); assert.equal(f.ledger.purchases(f.owner).length, 0);
+});
 test("readiness refuses unsigned or legacy capability claims, revoked devices, missing preparation and invalid policies", async t => {
   const f = setup(t);
   for (const delta of [{ proof: "unsigned" }, { providerAuthorization: undefined }, { providerDeviceId: undefined },
