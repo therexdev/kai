@@ -1,0 +1,9 @@
+# Open Social saved images
+
+This forward-only code update starts from catalog release `60d228811c7463de7a09eb413d0e75406abdd63d`. Run `sudo /usr/bin/node deploy/koin-mainnet/update-image-gallery.js` in this exact reviewed source checkout on **koinos-scheduler**. It stages and tests the release, drains normally, backs up state and activates it. It never restores old billing journals, rewrites runtime configuration, changes the image price or forces a running writer to exit. If a drain times out, retain its plan and report service status; do not run a second updater or delete state.
+
+Open Social generation results are saved before the success response into an account-scoped SQLite gallery, encrypted at rest with the existing prepaid storage key. Gallery entries have no automatic expiry. They are private to the same Open Social account and owning wallet, accessible across its devices. This is server-side encryption, not end-to-end encryption. Existing provider result caching remains unchanged for non-Open-Social clients. The latest image still present on a browser can be imported if the original charged result is available; older expired images cannot be reconstructed.
+
+Gallery reads and sharing never generate another image or charge credits. Delete removes the private saved bytes and prompt, retaining a tombstone so retries cannot resurrect them. Already published posts are separate copies. Preserve the existing state backup policy: historical backups retain their previous contents until they rotate. The frontend shares by opening the normal post composer with a PNG attachment; the user chooses the description, poll and audience and then publishes.
+
+Verify `imageGalleryVersion: 1` at `http://127.0.0.1:3109/health` and `https://credits.koinosai.com/open-social/capabilities` before publishing the frontend.

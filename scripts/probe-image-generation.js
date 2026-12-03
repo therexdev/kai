@@ -119,4 +119,16 @@ test("Open Social image requests use its scoped account and recover the same cha
  const first=await s.call("/open-social/images/generations",input,headers);assert.equal(first.status,200,JSON.stringify(first.value));assert.equal(first.value.kai.free,I.priceAtoms);
  assert.equal((await s.call("/open-social/images/generations",input,headers)).value.id,first.value.id);assert.equal(posts,1);
  assert.equal((await s.call("/open-social/images/generations",input,{...headers,origin:"https://untrusted.example"})).status,403);assert.equal(posts,1);
+ const cap=await s.call("/open-social/capabilities");assert.equal(cap.value.imageGalleryVersion,1);
+ const list=await s.call("/open-social/images/list",{},headers);assert.equal(list.status,200,JSON.stringify(list.value));assert.equal(list.value.images.length,1);assert.equal(list.value.images[0].id,first.value.id);
+ const image=await s.call("/open-social/images/read",{id:first.value.id},headers);assert.equal(image.status,200);assert.equal(image.value.b64,png.toString("base64"));
+ assert.equal((await s.call("/open-social/images/list",{})).status,401);
+ const other={...headers,"x-osp-account":Signer.fromSeed("another-osp-gallery").getAddress()};assert.deepEqual((await s.call("/open-social/images/list",{},other)).value.images,[]);assert.equal((await s.call("/open-social/images/read",{id:first.value.id},other)).status,404);
+ const c2=await s.call("/open-social/auth/challenge",{account,address:s.f.owner,deviceId:"cd".repeat(32)},{origin});
+ const v2=await s.call("/open-social/auth/verify",{challengeId:c2.value.nonce,signature:Buffer.from(await s.f.buyer.signHash(require("../lib/wallet-credit-auth").challengeHash(c2.value))).toString("base64")},{origin});
+ const device2={...headers,authorization:"Bearer "+v2.value.token};assert.equal((await s.call("/open-social/images/read",{id:first.value.id},device2)).status,200);
+ await s.call("/open-social/images/delete",{id:first.value.id},device2);assert.equal((await s.call("/open-social/images/read",{id:first.value.id},headers)).status,404);
+ await s.call("/open-social/images/generations",input,headers);assert.deepEqual((await s.call("/open-social/images/list",{},headers)).value.images,[]);assert.equal(posts,1);
+ assert.equal((await s.call("/open-social/images/import",{id:first.value.id,prompt:input.prompt},headers)).status,200);assert.deepEqual((await s.call("/open-social/images/list",{},headers)).value.images,[]);
+
 });
