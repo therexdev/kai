@@ -1,11 +1,13 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),{Signer}=require("koilib");
 const I=require("../lib/koin-network/image-protocol"),P=require("../lib/koin-network/job-protocol"),{ManagedProvider,ManagedMeter}=require("../lib/koin-network/managed-provider"),{fixture}=require("./helpers/koin-prepaid-fixture");
-const row=()=>({id:I.model.upstream,pricing:{request:"0.014"},pricing_config:{parts:{image:{base:0.014}},total:"image",factors:[
+const legacyRow=()=>({id:I.model.upstream,pricing:{request:"0.014"},pricing_config:{parts:{image:{base:0.014}},total:"image",factors:[
   {param:"size",source:"request",applies_to:"image",op:"add",transform:"megapixels_over",threshold:1,rate:0.001,max:4},
   {param:"num_inference_steps",source:"request",applies_to:"image",op:"add",transform:"linear",default:4,rate:0,max:4},
   {param:"n",source:"request",applies_to:"image",op:"multiply",transform:"linear",default:1},
   {param:"reference_megapixels",source:"request",applies_to:"image",op:"add",transform:"linear",default:0,rate:0.001}]}});
+// Exact read-only /v1/models response supplied by the operator on 2026-12-03.
+const row=()=>structuredClone(require("./fixtures/akash-flux2-klein-catalog-20261203.json"));
 // Bounded supplier-wire fixture; this is not a live quality or GPU test.
 function chunk(type,body){const bytes=Buffer.alloc(body.length+12);bytes.writeUInt32BE(body.length);bytes.write(type,4);body.copy(bytes,8);bytes.writeUInt32BE(require("../lib/koin-network/image-png").crc(bytes.subarray(4,8+body.length)),8+body.length);return bytes;}
 const header=Buffer.alloc(13);header.writeUInt32BE(1024);header.writeUInt32BE(1024,4);header[8]=8;header[9]=6;
@@ -14,7 +16,9 @@ function setup(t,{free="100000000",output=()=>({data:[{b64_json:png.toString("ba
  const signer=Signer.fromSeed("image-test-verifier"),identity={accountId:P.hash("image-account"),origin:P.hash("image-origin")};
  const f=fixture(t,{product:"prepaid-usd-v1",meter:new ManagedMeter(new (require("../lib/koin-network/metering").Meter)()),managedVerifier:signer.getAddress(),freePolicy:{version:1,accountDaily:free,networkDaily:"300000000",originDaily:"200000000",accountConcurrent:4,eligibleModels:[I.model.model]}});
  let posts=0;const provider=new ManagedProvider({key:"image-fixture-key-only",signer,verifier:signer.getAddress(),domain:f.target.domain,clock:f.options.clock,fetchImpl:async(url,init)=>{
-  if(url.endsWith("/models"))return Response.json({data:[row()]});posts++;assert.equal(JSON.parse(init.body).model,I.model.upstream);return fetchImpl?fetchImpl(url,init):Response.json(output());}});
+  if(url.endsWith("/models"))return Response.json({data:[row()]});posts++;
+  assert.deepEqual(JSON.parse(init.body),{model:I.model.upstream,prompt:"A friendly robot",size:"1024x1024",n:1,num_inference_steps:4,response_format:"b64_json"});
+  return fetchImpl?fetchImpl(url,init):Response.json(output());}});
  const input={model:I.model.model,prompt:"A friendly robot"},values=I.messages(input);
  const request=name=>({...f.request(name),model:I.model.model,messages:values,maxOutput:1,identity});
  t.after(()=>provider.close());return {f,provider,identity,input,values,request,posts:()=>posts};
@@ -24,6 +28,35 @@ test("image pricing has its own commitment, rejects altered dimensions and prese
  assert.equal(text.policyHash,pin);assert.throws(()=>I.request({model:I.model.model,prompt:"x",size:"2048x2048"}));
  const q=I.quote("shadow:fixture",I.model.model,I.messages({model:I.model.model,prompt:"x"}),1,Date.now());I.verifyQuote(q);
  assert.throws(()=>I.verifyQuote({...q,maxCharge:"1"}));assert.throws(()=>I.request({model:I.model.model,prompt:"x",url:"https://example.com"}));
+});
+test("the observed and legacy size descriptors enable the same fixed-price image request",async t=>{
+ const {provider,posts}=setup(t);await provider.refresh();
+ assert.equal(provider.images.ready(),true);assert.equal(posts(),0);
+ assert.deepEqual(provider.images.catalog().map(({available,size,creditsAtoms,creditsPerImage})=>({available,size,creditsAtoms,creditsPerImage})),
+  [{available:true,size:"1024x1024",creditsAtoms:"1750000",creditsPerImage:"17.5"}]);
+ provider.images.observe([legacyRow()]);assert.equal(provider.images.ready(),true);
+ provider.images.observe([row()]);assert.equal(provider.images.ready(),true);assert.equal(posts(),0);
+});
+test("catalog compatibility never admits changed pricing, unknown factors or ambiguous models",async t=>{
+ const {provider,posts}=setup(t);
+ const changes=[
+  r=>{r.pricing.request="0.015";},r=>{r.pricing_config.parts.image.base=0.015;},
+  r=>{r.pricing_config.min_cost=0.015;},r=>{r.pricing_config.factors[0].rate=0.002;},
+  r=>{r.pricing_config.factors[0].threshold=0;},r=>{r.pricing_config.factors[0].max=8;},
+  r=>{r.pricing_config.factors[0].default="2048x2048";},r=>{delete r.pricing_config.factors[0].default;},
+  r=>{r.pricing_config.factors[1].rate=0.001;},r=>{r.pricing_config.factors[2].default=2;},
+  r=>{r.pricing_config.factors[3].rate=0.002;},r=>{r.pricing_config.factors[0].quality="premium";},
+  r=>{r.pricing_config.factors.push({param:"quality"});},r=>{r.pricing_config.factors[0]=null;}
+ ];
+ for(const change of changes){provider.images.observe([row()]);assert.equal(provider.images.ready(),true);const changed=row();change(changed);provider.images.observe([changed]);assert.equal(provider.images.ready(),false);}
+ provider.images.observe([row(),row()]);assert.equal(provider.images.ready(),false);
+ provider.images.observe([]);assert.equal(provider.images.ready(),false);assert.equal(posts(),0);
+});
+test("image availability expires with its catalog observation and recovers on the next read",()=>{
+ let now=1000;const {ManagedImages}=require("../lib/koin-network/managed-images");
+ const provider=new ManagedImages({key:"synthetic-key",clock:()=>now});provider.observe([row()]);assert.equal(provider.ready(),true);
+ now+=60000;assert.equal(provider.ready(),false);provider.observe([row()]);assert.equal(provider.ready(),true);
+ provider.close();assert.equal(provider.ready(),false);
 });
 test("free image generation charges once, has no provider rewards and recovers across restart",async t=>{
  const {f,provider,request,values,posts,identity}=setup(t);await provider.refresh();assert.equal(provider.images.ready(),true);
@@ -81,6 +114,8 @@ test("Open Social image requests use its scoped account and recover the same cha
  const c=await s.call("/open-social/auth/challenge",{account,address:s.f.owner,deviceId:"ab".repeat(32)},{origin});
  const v=await s.call("/open-social/auth/verify",{challengeId:c.value.nonce,signature:Buffer.from(await s.f.buyer.signHash(require("../lib/wallet-credit-auth").challengeHash(c.value))).toString("base64")},{origin});
  const headers={origin,authorization:"Bearer "+v.value.token,"x-osp-account":account,"idempotency-key":"osp-image-0001"},input={model:I.model.model,prompt:"A community celebration"};
+ const overview=await s.call("/open-social/overview",undefined,headers);assert.equal(overview.status,200,JSON.stringify(overview.value));
+ assert.equal(overview.value.imageModels.find(m=>m.model===I.model.model)?.available,true);assert.equal(posts,0);
  const first=await s.call("/open-social/images/generations",input,headers);assert.equal(first.status,200,JSON.stringify(first.value));assert.equal(first.value.kai.free,I.priceAtoms);
  assert.equal((await s.call("/open-social/images/generations",input,headers)).value.id,first.value.id);assert.equal(posts,1);
  assert.equal((await s.call("/open-social/images/generations",input,{...headers,origin:"https://untrusted.example"})).status,403);assert.equal(posts,1);

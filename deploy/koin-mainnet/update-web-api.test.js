@@ -397,3 +397,24 @@ test("Open Social updater refuses another release or changes to pricing before s
     f.assertNoStop(); f.assertPreserved();
   }
 });
+
+test("FLUX catalog maintenance preserves financial state, runs preflight before drain and resumes without restarting twice",async t=>{
+  const Catalog=require("./update-image-catalog"),f=fixture(t,Catalog);
+  const result=await Catalog.update(f.options);assert.equal(result.installed,true);
+  const preflight=f.calls.findIndex(row=>row[0]===process.execPath&&row[1]==="--test");
+  const drain=f.calls.findIndex(row=>row[0]==="drain");assert.ok(preflight>=0&&preflight<drain);
+  assert.ok(f.calls[preflight].includes("scripts/probe-image-generation.js"));
+  assert.ok(f.calls[preflight].includes("deploy/koin-mainnet/update-image-catalog.test.js"));
+  assert.equal((await Catalog.update(f.options)).unchanged,true);
+  assert.equal(f.calls.filter(row=>row[0]==="drain").length,1);f.assertPreserved();
+});
+test("FLUX catalog maintenance refuses unknown active releases and unrelated source before stopping production",async t=>{
+  const Catalog=require("./update-image-catalog");
+  for(const kind of ["active-release","extra-source","missing-source"]){
+    const f=fixture(t,Catalog);
+    if(kind==="active-release")f.loaded=path.join(f.p.releases,"b".repeat(40));
+    else if(kind==="extra-source")f.changed=Catalog.REQUIRED.join("\n")+"\nlib/koin-network/prepaid-ledger.js";
+    else f.changed=Catalog.REQUIRED.slice(1).join("\n");
+    await assert.rejects(Catalog.update(f.options),kind==="active-release"?/Unexpected active/:/exact reviewed/);f.assertNoStop();f.assertPreserved();
+  }
+});

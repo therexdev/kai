@@ -1,0 +1,14 @@
+{
+  "id": "black-forest-labs/FLUX.2-klein-4B",
+  "pricing": { "input": "0", "output": "0", "request": "0.014" },
+  "pricing_config": {
+    "parts": { "image": { "base": 0.014 } },
+    "total": "image",
+    "factors": [
+      { "op": "add", "max": 6, "rate": 0.001, "param": "size", "source": "request", "default": "1024x1024", "threshold": 1, "transform": "megapixels_over", "applies_to": "image" },
+      { "op": "add", "max": 4, "rate": 0, "param": "num_inference_steps", "source": "request", "default": 4, "transform": "linear", "applies_to": "image" },
+      { "op": "multiply", "param": "n", "source": "request", "default": 1, "transform": "linear", "applies_to": "image" },
+      { "op": "add", "rate": 0.001, "param": "reference_megapixels", "source": "request", "default": 0, "transform": "linear", "applies_to": "image" }
+    ]
+  }
+}
