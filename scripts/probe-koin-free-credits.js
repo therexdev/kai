@@ -96,3 +96,45 @@ test("balance snapshot expires mixed holds and creates the daily view in one tra
   assert.equal(writes, 1); assert.equal(balance.purchased.available, "1000"); assert.equal(balance.free.available, "10");
   assert.equal(f.ledger.job(job.id).state, "cancelled");
 });
+
+test("a daily allowance increase preserves today's spending, other balances and restart history", async t => {
+  const f = setup(t, { accountDaily: "75", networkDaily: "4000", originDaily: "4000" }); f.purchase();
+  const job = f.ledger.reserve(req(f, "before-allowance-increase")), ready = await f.complete(job.id);
+  f.ledger.acknowledge(job.id, f.owner, ready.receiptHash);
+  const before = f.ledger.creditView(f.owner, identity), purchases = f.ledger.purchases(f.owner), jobs = f.ledger.jobs();
+  f.options.freePolicy = { ...f.options.freePolicy, version: 2, accountDaily: "1000" }; f.restart();
+  const after = f.ledger.creditView(f.owner, identity);
+  assert.equal(BigInt(after.free.available), BigInt(before.free.available) + 925n);
+  assert.deepEqual(after.purchased, before.purchased);
+  assert.deepEqual(f.ledger.purchases(f.owner), purchases); assert.deepEqual(f.ledger.jobs(), jobs);
+  f.restart(); assert.equal(f.ledger.creditView(f.owner, identity).free.available, after.free.available);
+  assert.equal(f.ledger.db.prepare("SELECT version FROM free_grants WHERE account=?").get(identity.accountId).version, 2);
+});
+
+test("lowering an allowance limits new use while honoring an existing free hold", async t => {
+  const f = setup(t, { accountDaily: "1000", networkDaily: "4000", originDaily: "4000" });
+  const job = f.ledger.reserve(req(f, "before-allowance-decrease", { freeOnly: true }));
+  f.ledger.free.policy = policy({ ...f.options.freePolicy, version: 2, accountDaily: "10" });
+  assert.equal(f.ledger.creditView(f.owner, identity).free.available, "0");
+  const ready = await f.complete(job.id); f.ledger.acknowledge(job.id, f.owner, ready.receiptHash);
+  assert.equal(f.ledger.creditView(f.owner, identity).free.available, "0");
+  assert.equal(f.ledger.balance(f.owner).spent, "0");
+});
+
+test("same-version changes never silently top up existing grants and shared limits still apply", t => {
+  const f = setup(t, { accountDaily: "75", networkDaily: "4000", originDaily: "4000" });
+  assert.equal(f.ledger.creditView(f.owner, identity).free.available, "75");
+  f.ledger.free.policy = policy({ ...f.options.freePolicy, accountDaily: "1000" });
+  assert.equal(f.ledger.creditView(f.owner, identity).free.available, "75");
+  f.ledger.free.policy = policy({ ...f.options.freePolicy, version: 2, accountDaily: "1000", networkDaily: "1000", originDaily: "80" });
+  assert.equal(f.ledger.creditView(f.owner, identity).free.available, "80");
+});
+
+test("community work stays below its chain ceiling while hosted requests use the larger shared allowance", t => {
+  const f = setup(t, { accountDaily: "1000", networkDaily: "4000", originDaily: "4000" });
+  f.ledger.free.limits = model => model === "fixture" ? { accountDaily: "10", networkDaily: "300" } : undefined;
+  assert.equal(f.ledger.creditView(f.owner, identity).free.available, "1000");
+  assert.equal(f.ledger.creditView(f.owner, identity, "fixture").free.available, "10");
+  assert.throws(() => f.ledger.reserve(req(f, "too-large-for-chain", { freeOnly: true })), /Free only/);
+  assert.equal(f.ledger.jobs().length, 0);
+});

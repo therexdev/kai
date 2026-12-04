@@ -6,12 +6,21 @@ test("free admission requires configured ceilings, fresh proof and funded uncomm
   let now = 100000; const gate = new SponsorshipReadiness({ freePolicy, version: 1, clock: () => now });
   assert.equal(gate.ready(), false); assert.equal(gate.refresh(verified, pool), true); assert.equal(gate.ready(), true);
   now += 30000; assert.equal(gate.ready(), false); assert.equal(gate.refresh(verified, pool, now - 30000), false);
-  for (const delta of [{ sponsor_daily_limit: "99" }, { sponsor_account_daily_limit: "9" }, { sponsor_daily_limit: undefined }, { version: "2" }, { reward_basis: 0 }])
+  for (const delta of [{ sponsor_daily_limit: "0" }, { sponsor_account_daily_limit: "0" }, { sponsor_daily_limit: undefined }, { sponsor_account_daily_limit: "101" }, { version: "2" }, { reward_basis: 0 }])
     assert.equal(gate.refresh({ credits: { ...verified.credits, ...delta } }, pool), false);
   for (const state of [{ liquid: "0", liabilities: "0" }, { liquid: "10", liabilities: "10" }, { liquid: "1000000", liabilities: "1000001" }, { liquid: "1", liabilities: "0" }])
     assert.equal(gate.refresh(verified, state), false);
   assert.equal(gate.refresh({ ...verified, paused: true }, pool), false);
   assert.equal(new SponsorshipReadiness({ version: 1 }).refresh(verified, pool), false);
+});
+
+test("a larger hosted allowance retains the smaller observed community limits without disabling community access", () => {
+  let now = 100000;
+  const gate = new SponsorshipReadiness({ freePolicy: { ...freePolicy, accountDaily: "1000", networkDaily: "40000" }, version: 1, clock: () => now });
+  assert.equal(gate.refresh(verified, pool), true);
+  assert.deepEqual(gate.limits(), { accountDaily: "10", networkDaily: "100" });
+  now += 30000;
+  assert.deepEqual(gate.limits(), { accountDaily: "0", networkDaily: "0" });
 });
 test("sponsorship outage leaves purchased credits usable and lets allocated free replies complete", async t => {
   const { fixture } = require("./helpers/koin-prepaid-fixture"), P = require("../lib/koin-network/job-protocol");
