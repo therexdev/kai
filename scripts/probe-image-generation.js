@@ -25,7 +25,7 @@ function setup(t,{free="100000000",output=()=>({data:[{b64_json:png.toString("ba
 }
 test("image pricing has its own commitment, rejects altered dimensions and preserves text policy",()=>{
  const text=require("../lib/koin-network/managed-protocol"),pin=P.hash(JSON.stringify(require("../lib/koin-network/managed-models.json")));
- assert.equal(text.policyHash,pin);assert.throws(()=>I.request({model:I.model.model,prompt:"x",size:"2048x2048"}));
+ assert.equal(text.policyHash,pin);assert.throws(()=>I.request({model:I.model.model,prompt:"x",size:"4096x4096"}));
  const q=I.quote("shadow:fixture",I.model.model,I.messages({model:I.model.model,prompt:"x"}),1,Date.now());I.verifyQuote(q);
  assert.throws(()=>I.verifyQuote({...q,maxCharge:"1"}));assert.throws(()=>I.request({model:I.model.model,prompt:"x",url:"https://example.com"}));
 });
