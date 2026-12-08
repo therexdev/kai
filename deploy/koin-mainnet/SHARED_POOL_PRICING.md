@@ -1,3 +1,7 @@
+# Retired: shared KAI pricing installer
+
+Do not run the commands below. The owner requires Open Social membership and pricing authority to be independent of Koinos AI. Both installer entry points are disabled. The independent Open Social rollout supersedes this proposal.
+
 # Open Social shared-pool pricing
 
 Use the same Ethereum Uniswap v4 vKOIN/USDT pool as Koin Vault and Koinos AI:

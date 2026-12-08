@@ -1,4 +1,6 @@
 "use strict";
+if (require.main === module) throw Error("This shared KAI pricing installer is retired. Open Social memberships require their own service and signing authority. Do not run this installer; use the project-boundary audit rollout.");
+
 // A separate configuration transition AFTER the guarded code-only update.
 // Retains all deployment, account, model, tariff and payment-journal settings.
 const fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto"), { execFileSync } = require("node:child_process");

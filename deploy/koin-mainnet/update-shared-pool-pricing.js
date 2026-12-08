@@ -1,4 +1,6 @@
 "use strict";
+if (require.main === module) throw Error("This shared KAI pricing installer is retired. Open Social memberships require their own service and signing authority. Do not run this installer; use the project-boundary audit rollout.");
+
 const Web=require("./update-web-api"),Prior=require("./update-image-editing");
 const BASE="0e696e55fc60ac24680d4cc2931ec32a2e665777";
 const REQUIRED=["lib/koin-network/purchase-price.js","lib/koin-network/purchase-price-cache.js","lib/koin-network/v4-history-reader.js","lib/koin-network/v4-price-validation.js","lib/koin-network/v4-purchase-oracle.js","lib/koin-network/test-runtime.js","lib/open-social/router.js",
