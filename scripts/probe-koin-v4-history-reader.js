@@ -16,7 +16,7 @@ async function fixture(t) {
       result = { number: hex(n), timestamp: hex(end - 70 + n * 10), hash: hash(flags.reorg && q.method === "eth_getBlockByNumber" && q.params[0] !== "finalized" ? 999 : n), parentHash: hash(n - 1) };
     } else if (q.method === "eth_call") {
       const [{ to, data }, anchor] = q.params;
-      assert.equal(anchor.requireCanonical, true); assert.match(anchor.blockHash, /^0x[0-9a-f]{64}$/);
+      assert.match(anchor, /^0x[1-7]$/, "state/depth reads use only the verified finalized ancestry, never latest");
       const selector = data.slice(0, 10);
       if (selector === SELECTOR.manager) result = abi([CONTRACTS.manager]);
       else if (selector === SELECTOR.decimals) result = abi([to === MARKET.quoteToken ? 6 : 8]);
@@ -61,4 +61,21 @@ test("archive requests cannot sign or send, follow redirects, or silently use an
   const r = new V4HistoryReader({ rpcUrl: "https://archive.example", fetchImpl: async (_url, request) => { assert.equal(request.redirect, "error"); return new Response(JSON.stringify({ jsonrpc: "2.0", id: 999, result: "0x1" })); } });
   await assert.rejects(r.rpc("eth_sendRawTransaction", []), /Read-only/);
   await assert.rejects(r.rpc("eth_chainId", []), /rejected/);
+});
+
+test("explicit merchant policy reads executable USDT-to-vKOIN depth without depending on a sell swap", async t => {
+  const f = await fixture(t), policy = { ...f.policy, version:3, depthDirection:"usdt-to-vkoin" };
+  for (const field of ["maxParityAgeMs","maxParityDeviationBps","paritySource"]) delete policy[field];
+  const history = await f.reader.window(policy), anchor = history.blocks.at(-1);
+  const usdt = await f.reader.usdt({feed:f.feed,source:policy.usdtSource,policy,anchor});
+  const reference = require("../deploy/koin-mainnet/pricing.uniswap.json").reference;
+  const deployment = {chainId:reference.nativeChainId,token:reference.nativeToken};
+  const price = validate({policy,history,usdt,reference,deployment,now:f.now});
+  assert.equal(price.purchaseLimitKind,"merchant-usd");assert.equal(price.usdPerKoin,"10000000000");
+  assert.equal(history.blocks.some(row => Object.hasOwn(row,"sellUsdtAtoms")),false);
+  assert.equal(f.calls.filter(c => c.method === "eth_call" && c.params[0].data.startsWith(SELECTOR.quote)).length,7);
+  const altered = structuredClone(history); altered.blocks[0].buyVkoinAtoms="1";
+  assert.throws(() => validate({policy,history:altered,usdt,reference,deployment,now:f.now}),/Buy depth/);
+  const legacy={...policy,version:2};delete legacy.depthDirection;
+  assert.throws(() => validate({policy:legacy,history,usdt,reference,deployment,now:f.now}),/sell/);
 });

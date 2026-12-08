@@ -1,0 +1,31 @@
+{
+  "schema": 2,
+  "rpcUrls": [
+    "https://eth.drpc.org",
+    "https://eth-mainnet.public.blastapi.io"
+  ],
+  "usdtFeed": "0x3e7d1eab13ad0104d2750b8863b489d65364e32d",
+  "policy": {
+    "version": 3,
+    "windowSeconds": 300,
+    "maxBlockGapSeconds": 48,
+    "maxPriceAgeMs": 1800000,
+    "maxQuoteMs": 60000,
+    "maxDeviationBps": 500,
+    "maxSlippageBps": 200,
+    "maxUsdtAgeMs": 86400000,
+    "maxUsdtDeviationBps": 100,
+    "minLiquidity": "1000000000000",
+    "minProbeUsdtAtoms": "10000000",
+    "usdtSource": "ethereum:chainlink:0x3e7d1eab13ad0104d2750b8863b489d65364e32d",
+    "depthDirection": "usdt-to-vkoin"
+  },
+  "reference": {
+    "kind": "merchant-exchange-reference",
+    "nativeChainId": "EiBZK_GGVP0H_fXVAM3j6EAuz3-B-l3ejxRSewi7qIBfSA==",
+    "nativeToken": "19GYjDBVXU7keLbYvMLazsGQn3GTWHjHkK",
+    "wrappedChainId": 1,
+    "wrappedToken": "0xa50ad3a559A10f384a5bB2e27516f63E0B937b1A",
+    "wrappedPerNativeAtoms": "100000000"
+  }
+}
