@@ -1,92 +1,65 @@
-# Embedded Open Social KAI
+# Embedded agent and credit integration
 
-`/open-social` adds a bearer-only, origin-restricted API to the existing credit
-gateway. It is disabled until `KAI_OPEN_SOCIAL_CONFIG` points to a JSON file.
-There is no new custodial wallet, credit currency, or API-key signup requirement.
-The existing wallet-credit challenge proves the Open Social owner's key. Each
-request also checks that key against the pinned Open Social identity contract.
-Wallet-scoped sessions cannot administer other KAI wallets or account settings.
+Open Social owns membership pricing, membership quote signing, its membership UI,
+paid-member social sponsorship, social contracts, login, ordinary chats, media,
+feed and infrastructure. Its independent membership service and private key live
+in `therexdev/Open-Social-Protocol/apps/members`, deployed on the Open Social VPS.
 
-The prepared mainnet file is `deploy/koin-mainnet/open-social.json`. It pins
-Open Social’s existing contracts and the user-selected sponsor treasury
-`1knyv7SgkKVnhp4DLhtadWybetD1LCbv6`. Set `KAI_OPEN_SOCIAL_CONFIG` when deploying
-the gateway; membership quotes remain unavailable until the matching contract
-upgrade. Use the exact installed-release updater in
-[`deploy/koin-mainnet/OPEN_SOCIAL.md`](../deploy/koin-mainnet/OPEN_SOCIAL.md).
-Example configuration for another environment:
+This KAI backend provides only the embedded AI agent, model/image inference,
+agent-specific saved conversations/images, credit balances/purchases, optional
+existing KAI account linking, and included-credit receipt verification.
+`/open-social/membership/quote` is retired (HTTP 410). No code here prices or
+signs Open Social membership offers, and membership plan prices are not defined
+in KAI production code. Native KAI credit pricing and verifier policy are unchanged.
 
-```json
-{
-  "chainId": "EiBZK_GGVP0H_fXVAM3j6EAuz3-B-l3ejxRSewi7qIBfSA==",
-  "identity": "OPEN_SOCIAL_IDENTITY_CONTRACT",
-  "membershipContract": "EXISTING_OPEN_SOCIAL_TOKEN_CONTRACT",
-  "treasury": "OPEN_SOCIAL_MEMBERSHIP_TREASURY",
-  "aiTreasury": "15CM9Qr4GKREDgqnyXJ8tckPj2biERTM1T",
-  "quoteSigner": "1HdgLvVRbvrwnF547sbEbmSu5USTu7Gy1K",
-  "origins": ["https://YOUR_OPEN_SOCIAL_ORIGIN"],
-  "dailySearchLimit": 1000,
-  "accountSearchLimit": 20
-}
-```
+## Authentication and account boundaries
 
-Use the existing runtime's verified price adapter and verifier signer. No new
-private key should be put in browser configuration. Quotes are replayable by
-intent and expire after at most five minutes. New quote issuance fails closed
-if pricing/depth evidence is unavailable. Quote creation never grants credits.
+The origin-restricted `/open-social` agent API uses a scoped wallet-credit
+session. Each request verifies the Open Social account owner against the pinned
+identity contract. That proof authorizes agent/credit access; it is not an Open
+Social login or membership-service session. Open Social's membership API uses its
+own domain-bound challenge and session purpose. Neither session can substitute
+for the other. Normal Open Social login/recovery stays in Open Social.
 
-## Membership accounting
+Optional account linking uses the existing device approval flow. KAI account
+approval stays in KAI; balances are selected explicitly and never joined by email
+or merged. Unlinking does not delete or transfer previously purchased credits.
 
-Plans are fixed in `lib/open-social/plans.js` and the OSP contract. Monthly
-equivalents are Silver 7/6/5.50/5 USD, Gold 9/8/7.50/7 USD, Diamond
-11/10/9.50/9 USD for 1/3/6/12 months. They grant 1,000/3,000/5,000 credits each
-calendar month. Annual plans allocate $1/$3/$5 monthly to KAI, leaving $4 monthly
-for membership before other expenses. KOIN allocations are rounded up by at most
-one atom in KAI's favor.
+## Included-credit verification
 
-`membership_grants` lives in the existing prepaid SQLite recovery journal.
-Unique source/purchase/period IDs prevent double grants. Monthly boundaries come
-from the contract's immutable receipt, not client dates. Future monthly grants
-become available lazily by timestamp; restarting or reopening a page cannot reset
-spent amounts. There is no rollover. Purchased credits keep their original ledger.
+KAI reads immutable Open Social membership receipts to import the approved AI
+credit products. It requires the exact KOIN approval/purchase/cleanup transaction,
+a canonical irreversible non-reverted receipt, the correct contract/account and
+one of the approved monthly credit entitlements. The public Open Social contract
+owns its signer; rotating that signer does not require a KAI private key or a
+KAI native purchase-policy update. An older adapter configuration's quoteSigner
+field is ignored legacy metadata, not active signing authority.
 
-Import requires an exact approval/purchase/cleanup transaction, its canonical
-commitment, and an irreversible non-reverted receipt on the configured chain.
-Submitted confirmations enter a durable rotating queue that continues after a
-browser closes. Account recovery changes only entitlement ownership, preserving
-spent amounts and existing grant-id holds. It never moves purchased credits.
-Admission rechecks ownership for wallets with active/future membership grants.
+The durable membership grant IDs, spent amounts, monthly boundaries, outstanding
+usage holds, credit balances and financial recovery witnesses remain unchanged.
+Ownership recovery reassigns only verified entitlements while preserving spent
+amounts. The rotating confirmation queue survives restarts. Grant import never
+uses an HTTP-provided credit amount, unconfirmed payment or client clock.
 
-Ordinary admission spends daily free, then membership, then purchased credits.
-`maxPaid: "0"` allows membership while preventing bought-credit spending.
-Legacy `freeOnly` still excludes membership and purchased credits; legacy
-`paidFirst` remains compatible. Managed inference consumes the same bucket.
-Community inference settles membership usage as sponsored usage, while keeping
-it distinct from daily free allowances in the customer ledger and usage display.
-Provision sufficient on-chain sponsor headroom for paid membership usage before
-launch; existing caps still gate community settlement and are not silently raised.
+Standalone KAI credit purchases still use KAI's signed quote and credit contract;
+they are part of the permitted credit integration, separate from Open Social
+membership quotes. Payment confirmation and included-credit accounting continue
+to work for past Open Social purchases after signer rotation.
 
-## Search and optional linking
+## Agent state and data
 
-Set `BRAVE_SEARCH_API_KEY` only on the backend. Search calls a fixed HTTPS search
-endpoint, does not fetch arbitrary result pages, and treats snippets as untrusted
-context. Durable service/account daily budgets are separate from the inference
-credit charge. Search results are encrypted and reused for retries so a repeated
-chat request sees the same context and cannot incur a second inference debit.
+Encrypted saved AI conversations and generated-image gallery data are agent
+features, separate from ordinary Open Social chats and social media storage.
+Completed conversations are browser-encrypted; this backend has no history
+plaintext key. Generated images/prompts are available to inference and encrypted
+at rest using the existing AI storage key. Metadata is scoped to the verified
+Open Social chain, identity contract, account and current owner. Drafts, wallet
+secrets, authorization tokens and uncertain payments are never synced as chats.
 
-Optional existing-account linking uses the current device-code approval flow.
-Approval stays with the existing KAI account; balances are selected explicitly
-and never merged, transferred or joined by email. Normal OSP access does not
-invoke this flow. Memberships remain attached to the OSP payment identity.
+The cleanup preserves all existing agent data and financial databases. It does
+not migrate these tables, discard encrypted payloads, restore older balances or
+replay generation requests. Public social posts, ordinary chats and login data
+are not stored by this integration.
 
-## Validation and release
-
-Run `node --test scripts/probe-open-social.js scripts/probe-membership-credits.js`
-plus the existing prepaid, free-credit, priority, gateway, sponsored-settlement,
-and settlement-outbox probes. The checked-in token/identity ABIs come from the
-matching Open Social schema; update them together when the wire format changes.
-
-Ship with the corresponding OSP `codex/kai-memberships` branch. Complete an
-isolated-chain deployment/payment rehearsal before enabling mainnet purchases.
-Activation requires the exact OSP treasury address, matching contract upgrade,
-existing verified pricing, configured gateway origin, and operational signer.
-No production deployment, purchase, or secret rotation is performed by this change.
+See `deploy/koin-mainnet/PROJECT_BOUNDARY_CLEANUP.md` for the one-time removal of
+the misplaced membership issuer before the coordinated Open Social cutover.

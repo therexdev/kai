@@ -77,8 +77,18 @@ async function service(t, { port = 0, managedFetch, openSocial = false } = {}) {
     const address = signer.getAddress(), ts = Date.now(), signature = Buffer.from(await signer.signHash(Buffer.from(P.hash(`link|${address}|${user.account.id}|${ts}`), "hex"))).toString("base64");
     return call("/account/wallets", { address, ts, signature }, { cookie: user.cookie });
   }
+  // Disposable independent Open Social quote for receipt-verification QA.
+  // Production KAI code cannot sign or price Open Social memberships.
+  async function membershipOffer(tier=2,months=1){
+    const {Serializer,utils}=require("koilib"),crypto=require("node:crypto"),abi=require("../../lib/open-social/token-abi.json"),ser=new Serializer(abi.koilib_types);
+    const prices=[700,600,550,500],index=[1,3,6,12].indexOf(months);if(index<0)throw Error("Fixture term required");
+    const usdCents=(prices[index]+(tier-1)*200)*months,monthlyCredits=1000+(tier-1)*2000,amount=String(BigInt(usdCents)*1000000n*100000000n/25000000n),now=clock();
+    const quote={chain_id:deployment.chainId,contract_id:ospConfig.membershipContract,account:Signer.fromSeed("osp-account").getAddress(),payer:f.owner,version:1,tier,months,usd_cents:usdCents,monthly_credits:monthlyCredits,amount,ai_amount:String((BigInt(amount)*BigInt(monthlyCredits*months/10)+BigInt(usdCents)-1n)/BigInt(usdCents)),nonce:utils.encodeBase64url(crypto.randomBytes(32)),issued_at:String(now),expires_at:String(now+60000)};
+    const digest=crypto.createHash("sha256").update("OSP-MEMBERSHIP-QUOTE-V1").update(await ser.serialize(quote,"token.membership_quote")).digest();
+    return {quote,signature:utils.encodeBase64url(await verifier.signHash(digest))};
+  }
   const close = async () => { await runtime.openSocial?.close(); server.closeAllConnections(); await new Promise(r => server.close(r)); prepaid.close(); auth.service.db.close(); };
   t.after(close);
-  return { f, auth, gateway, prepaid, runtime, base, raw, call, signup, createKey, dispatch, result, link, confirmed, server, ospConfig };
+  return { f, auth, gateway, prepaid, runtime, base, raw, call, signup, createKey, dispatch, result, link, confirmed, server, ospConfig, membershipOffer };
 }
 module.exports = { service };

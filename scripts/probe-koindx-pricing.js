@@ -100,7 +100,7 @@ test("native evidence signs and journals exact USD purchases, replays after rest
     const details = structuredClone(first.priceDetails); mutate(details.summary); assert.throws(()=>Provenance.verify(q,details));
   }
 });
-test("Open Social membership and standalone credit checkout use the same KoinDX price without a separate account", async t => {
+test("KAI credit checkout keeps its own price while refusing Open Social membership quoting", async t => {
   const s = await require("./helpers/credit-gateway-fixture").service(t,{openSocial:true}), f = fixture();
   f.clock.now = s.f.options.clock() - 300000; await f.warm(); s.runtime.prices = f.oracle; t.after(()=>f.oracle.close());
   const account = Signer.fromSeed("osp-account").getAddress(), origin = "https://social.example";
@@ -110,9 +110,9 @@ test("Open Social membership and standalone credit checkout use the same KoinDX 
   const headers = {origin,authorization:"Bearer "+v.value.token,"x-osp-account":account};
   const membership = await s.call("/open-social/membership/quote",{tier:1,months:1,intentId:"native-membership-001"},headers);
   const credits = await s.call("/open-social/credits/quote",{dollars:"7",intentId:"native-credits-001"},headers);
-  assert.equal(membership.status,200,JSON.stringify(membership.value)); assert.equal(credits.status,200,JSON.stringify(credits.value));
-  assert.equal(membership.value.quote.amount,"35000000000"); assert.equal(membership.value.quote.ai_amount,"5000000000");
-  assert.equal(credits.value.args.amount,membership.value.quote.amount); assert.equal(credits.value.args.purchase_quote.usd_per_koin,"2000000");
+  assert.equal(membership.status,410,JSON.stringify(membership.value)); assert.equal(credits.status,200,JSON.stringify(credits.value));
+  assert.equal(membership.value.quote,undefined);
+  assert.equal(credits.value.args.amount,"35000000000"); assert.equal(credits.value.args.purchase_quote.usd_per_koin,"2000000");
   const capabilities = await s.call("/open-social/capabilities"); assert.equal(capabilities.value.purchasePricing.state,"ready"); assert.equal(capabilities.value.purchasePricing.source,REFERENCE);
   assert.equal(s.auth.service.db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE email IS NOT NULL").get().n,0);
 });

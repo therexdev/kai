@@ -1,15 +1,13 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict");
 const {fixture}=require("./helpers/koin-prepaid-fixture"),P=require("../lib/koin-network/job-protocol");
-const {plan}=require("../lib/open-social/plans"),{splitMembership}=require("../lib/koin-network/credit-funding");
+const {splitMembership}=require("../lib/koin-network/credit-funding");
 const identity={accountId:P.hash("member"),origin:P.hash("origin")};
 function setup(t){const f=fixture(t,{product:"prepaid-usd-v1",freePolicy:{version:1,accountDaily:"10",networkDaily:"10000",originDaily:"10000",accountConcurrent:4,eligibleModels:["fixture"]}});f.time(Date.UTC(2026,0,15)-f.ledger.clock());return f;}
 function proof(f){const start=f.ledger.clock(),date=new Date(start);return {state:"finalized",txId:"0x1220"+P.hash("payment"),purchaseId:P.hash("membership"),source:"chain:contract:osp-account",monthlyCredits:1000,periods:[0,1,2,3].map(n=>String(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+n,date.getUTCDate(),date.getUTCHours(),date.getUTCMinutes(),date.getUTCSeconds(),date.getUTCMilliseconds())))};}
 function grant(f,p=proof(f),owner=f.owner){f.ledger.write(()=>f.ledger.memberships.import(p,owner));return p;}
 function request(f,id,changes={}){return {...f.request(id),identity,...changes};}
-test("approved annual pricing leaves $4 monthly after the included retail credits",()=>{
-  for(const tier of [1,2,3]){const p=plan(tier,12);assert.equal(p.totalCents/12-p.monthlyCredits/10,400);}
-  assert.deepEqual([1,3,6,12].map(m=>plan(1,m).totalCents),[700,1800,3300,6000]);assert.throws(()=>plan(4,1));
+test("credit funding uses the approved free, included and purchased order",()=>{
   assert.deepEqual(splitMembership("100","10","30","500"),{free:10n,membership:30n,paid:60n});
   assert.deepEqual(splitMembership("100","10","30","500",true),{free:0n,membership:0n,paid:100n});
 });
