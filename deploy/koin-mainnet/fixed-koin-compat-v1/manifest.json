@@ -1,0 +1,25 @@
+{
+  "base": "7ae9afe447340e46e2c075b55f1dfc0817a6d6ee",
+  "files": [
+    {
+      "path": "lib/koin-network/prepaid-router.js",
+      "previous": "577265c21eb6462bb24d364664436ec1810af33020aeb32db4a4a13a5c047859",
+      "next": "4df96c82adeaefaa0e29e7f7252f863930f0fb6f78c994f3dfc9f2068a8ad233"
+    },
+    {
+      "path": "lib/koin-network/test-runtime.js",
+      "previous": "e5d3343a0e450b475270ff61ac43648303c44d7b89d503455d72a3bca7273857",
+      "next": "3192de56ede397143d5785a059034ceaae69364c33bfb00277512ee69ba4b6a4"
+    },
+    {
+      "path": "lib/koin-network/purchase-fixed-koin-compat-issuer.js",
+      "previous": null,
+      "next": "a24c20188178854041a592c42c9755281f53b688ea136baf72f6f77c65e7f891"
+    },
+    {
+      "path": "test-server.js",
+      "previous": "776895bbd9dda2822b5de37a9276bd525c098abe79f7a17084d9ae98bc69b98c",
+      "next": "f4ec9c87786e74a728065c026105738751a6f2071a96106d3ec017c9921716e1"
+    }
+  ]
+}
