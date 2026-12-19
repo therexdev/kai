@@ -75,7 +75,15 @@ async function main(arg){
    const stage=fs.mkdtempSync(path.join(REL,".fixed-koin-v1-"));
    try {
     fs.chmodSync(stage,0o755); run("cp",["-a",OLD+"/.",stage]);
-    for(const row of mf.files){const save=path.join(stage,row.path); fs.writeFileSync(save,regular(path.join(__dirname,"overlay",row.path)),{mode:0o644});run(process.execPath,["--check",save]);}
+    for(const row of mf.files){
+     const save=path.join(stage,row.path);
+     fs.writeFileSync(save,regular(path.join(__dirname,"overlay",row.path)),{mode:0o644});
+     // A restrictive installer umask must not hide a newly created module from the service.
+     fs.chmodSync(save,0o644);
+     run("runuser",["-u","kai-koin-prepaid","--","test","-r",save]);
+     run(process.execPath,["--check",save]);
+    }
+    run("runuser",["-u","kai-koin-prepaid","--",process.execPath,"-e","require(process.argv[1])",path.join(stage,"lib/koin-network/purchase-fixed-koin-compat-issuer.js")]);
     run("runuser",["-u","kai-koin-prepaid","--",process.execPath,"-e","require(process.argv[1])",path.join(stage,"test-server.js")]);
     need(runtimePin()===runtime&&regular(UNITFILE).equals(before)&&show("WorkingDirectory")===OLD&&show("ActiveState")==="active","Baseline changed during staging");
     fs.renameSync(stage,NEXT);
